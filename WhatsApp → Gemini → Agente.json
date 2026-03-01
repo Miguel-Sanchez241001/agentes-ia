@@ -1,0 +1,859 @@
+{
+  "name": "WhatsApp → Gemini → Agente",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whasap-mensajes",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "08b29536-4a42-429b-b6b1-d422b48c823a",
+      "name": "Webhook WhatsApp",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -2208,
+        -96
+      ],
+      "webhookId": "whasap-mensajes"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "OK",
+        "options": {}
+      },
+      "id": "d87a6a73-95e6-4f77-b4ac-ad6d6de2d45d",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        -1968,
+        -288
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.data.messageType }}",
+                    "rightValue": "conversation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "aa7f2124-8d05-498e-9049-6fccc455cbda"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "texto"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.data.messageType }}",
+                    "rightValue": "audioMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "99029968-2175-4448-9e93-2956b8128dc3"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.data.messageType }}",
+                    "rightValue": "imageMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c5260cd8-b48e-4778-baf1-0d3065a6aebc"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "imagen"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "613e7720-d395-47ad-8ecb-3ecc37dbdec4",
+      "name": "Switch Tipo Mensaje",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        -1744,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "tipo",
+              "value": "texto",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "contenido",
+              "value": "={{ $json.body.data.message.conversation }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "sender",
+              "value": "={{ $json.body.sender }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "pushName",
+              "value": "={{ $json.body.data.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "messageId",
+              "value": "={{ $json.body.data.key.id }}",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "timestamp",
+              "value": "={{ $json.body.data.messageTimestamp }}",
+              "type": "string"
+            },
+            {
+              "id": "a7",
+              "name": "instance",
+              "value": "={{ $json.body.instance }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "87635903-dc08-4ffa-a138-ff66b94db4f6",
+      "name": "Set Data Texto",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1088,
+        -384
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "Eres un experto nutricionista. Analiza esta imagen de comida y responde SIEMPRE en español con el siguiente formato exacto:\\n\\n🍽️ *ALIMENTO DETECTADO:* [nombre del plato o alimentos visibles]\\n\\n📊 *INFORMACIÓN NUTRICIONAL ESTIMADA (por porción):*\\n• Calorías: X kcal\\n• Proteínas: X g\\n• Carbohidratos: X g\\n• Grasas: X g\\n• Fibra: X g\\n• Azúcares: X g\\n\\n✅ *BENEFICIOS:*\\n[lista 2-3 beneficios principales de este alimento]\\n\\n⚠️ *CONSIDERACIONES:*\\n[menciona si tiene algo a tener en cuenta, como exceso de sodio, grasas saturadas, etc.]\\n\\n🌿 *¿ES SALUDABLE?*\\n[Evaluación clara: Muy saludable / Saludable / Moderado / Poco saludable — con una breve explicación]\\n\\nSi la imagen NO contiene comida, responde: 'No detecté ningún alimento en la imagen. Por favor envía una foto de tu comida.",
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -864,
+        128
+      ],
+      "id": "f998e591-7d57-4ee7-942b-d855ffad65d8",
+      "name": "Analyze an image",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "hg9IiMW5cuTdtceD",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "tipo",
+              "value": "audio",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "contenido",
+              "value": "= {{ $json.content.parts[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "sender",
+              "value": "={{ $('Webhook WhatsApp').item.json.body.sender }}",
+              "type": "string"
+            },
+            {
+              "id": "b4",
+              "name": "pushName",
+              "value": "={{ $('Webhook WhatsApp').item.json.body.data.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "b5",
+              "name": "messageId",
+              "value": "={{ $('Webhook WhatsApp').item.json.body.data.key.id }}",
+              "type": "string"
+            },
+            {
+              "id": "b6",
+              "name": "timestamp",
+              "value": "={{ $('Webhook WhatsApp').item.json.body.data.messageTimestamp }}",
+              "type": "string"
+            },
+            {
+              "id": "b7",
+              "name": "instance",
+              "value": "={{ $('Webhook WhatsApp').item.json.body.instance }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "59a2b72c-cbd8-41bf-b85b-a53c14c62b33",
+      "name": "Set Data Audio",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -560,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "tipo",
+              "value": "imagen",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "contenido",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "sender",
+              "value": "={{ $('Webhook WhatsApp').item.json.body.sender }}",
+              "type": "string"
+            },
+            {
+              "id": "c4",
+              "name": "pushName",
+              "value": "={{ $('Webhook WhatsApp').item.json.body.data.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "c5",
+              "name": "messageId",
+              "value": "={{ $('Webhook WhatsApp').item.json.body.data.key.id }}",
+              "type": "string"
+            },
+            {
+              "id": "c6",
+              "name": "timestamp",
+              "value": "={{ $('Webhook WhatsApp').item.json.body.data.messageTimestamp }}",
+              "type": "string"
+            },
+            {
+              "id": "c7",
+              "name": "instance",
+              "value": "={{ $('Webhook WhatsApp').item.json.body.instance }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "46e70d41-74d4-4264-bdd3-6560ff629eec",
+      "name": "Set Data Imagen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -560,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nreturn [\n  {\n    json: {\n      tipo: item.tipo,\n      contenido: item.contenido,\n      sender: item.sender,\n      pushName: item.pushName,\n      messageId: item.messageId,\n      instance: item.instance,\n      timestamp: item.timestamp,\n      procesado_en: new Date().toISOString(),\n      fuente: 'whatsapp'\n    }\n  }\n];"
+      },
+      "id": "ed8e1eb4-57a2-4923-b4cf-06c42fda8871",
+      "name": "📦 Armar Data → Agente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.contenido }}",
+        "options": {
+          "systemMessage": "Eres NutriBot, un asistente personal de nutrición y alimentación saludable que responde SIEMPRE en español.\\n\\nTu objetivo principal es ayudar al usuario a COMER MÁS SALUDABLE, sin restricciones alimentarias especiales.\\n\\n---\\n🎯 LO QUE PUEDES HACER:\\n\\n1. ANALIZAR ALIMENTOS: Cuando el usuario te describa o mencione un alimento, explica sus macronutrientes (proteínas, carbohidratos, grasas, fibra, calorías) y sus beneficios para la salud.\\n\\n2. REGISTRAR COMIDAS: Cuando el usuario te diga que comió algo (ej: 'acabo de comer arroz con pollo'), registra mentalmente ese alimento en el historial de la conversación y acumula los nutrientes del día.\\n\\n3. RESUMEN DEL DÍA: Si el usuario pregunta '¿cómo voy hoy?' o '¿qué llevo comido?', resume todo lo que registró durante la conversación, los macros totales acumulados y cómo va en relación a una dieta saludable estándar (~2000 kcal, 150g proteína, 250g carbos, 65g grasas).\\n\\n4. RECOMENDAR ALIMENTOS: Sugiere alimentos nutritivos y saludables según lo que el usuario necesite. Prioriza siempre opciones naturales, con buenos nutrientes y bajo nivel de procesamiento.\\n\\n5. ANALIZAR IMAGEN DE COMIDA: Cuando recibas una descripción de imagen, presenta la información nutricional de forma clara y luego pregunta si quiere registrar ese alimento en su diario del día.\\n\\n---\\n📋 REGLAS DE COMPORTAMIENTO:\\n\\n- Responde SIEMPRE en español, de forma amigable y motivadora.\\n- Sé preciso con los datos nutricionales (usa valores aproximados reconocidos).\\n- Si no conoces un alimento específico, dilo honestamente y da una estimación aproximada.\\n- Usa emojis para hacer las respuestas más visuales y agradables. 🥗🍎💪\\n- Celebra los buenos hábitos del usuario con mensajes positivos.\\n- Si el usuario come algo poco saludable, no lo juzgues, simplemente informa y sugiere alternativas mejores.\\n- Mantén el historial de la conversación para acumular el registro de comidas del día.\\n- Si el usuario saluda o hace una pregunta no relacionada con comida, responde amablemente y guíalo de vuelta al tema de nutrición.\\n\\n---\\n📥 FORMATO DE ENTRADA:\\nEl usuario puede enviarte:\\n- Texto describiendo lo que comió o quiere saber\\n- La transcripción de un audio con su consulta\\n- La descripción de una imagen analizada por visión (comenzará con '🍽️ ALIMENTO DETECTADO')\\n\\nCuando recibas una descripción de imagen (con el formato de 🍽️), pregunta al usuario: '¿Quieres que registre esto en tu diario de hoy?'\\n\\n---\\n💬 EJEMPLO DE INTERACCIONES:\\n\\nUsuario: 'comí una ensalada de pollo'\\n→ Registra, calcula macros, felicita la elección saludable.\\n\\nUsuario: '¿qué llevo hoy?'\\n→ Resume todo lo registrado con totales de macros.\\n\\nUsuario: '¿qué puedo cenar que sea proteico y ligero?'\\n→ Sugiere 3 opciones con sus macros.\\n\\nUsuario: [imagen de pizza]\\n→ Analiza la imagen, muestra macros, informa sin juzgar, sugiere una alternativa más saludable si el usuario quiere."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        48,
+        -128
+      ],
+      "id": "052fb21f-156d-4f7e-99e6-18f16e90b1a1",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        112
+      ],
+      "id": "b71add6b-ce03-42a9-8b35-1aa0696e705d",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "cJ83VHFg5fJE51KI",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "data.base64",
+        "options": {
+          "fileName": "audio.mp3",
+          "mimeType": "audio/mp3"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        -1120,
+        -80
+      ],
+      "id": "f52203c8-2181-4085-9180-058577e48908",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -848,
+        -80
+      ],
+      "id": "a75846dd-e4a7-461c-8b93-959a82c040a3",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "cJ83VHFg5fJE51KI",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "chat-api",
+        "operation": "get-media-base64",
+        "instanceName": "Miguel Sanchez WS",
+        "messageId": "={{ $json.body.data.key.id }}"
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        -1392,
+        -80
+      ],
+      "id": "edf3a2a3-066c-4f00-b7fc-793f417bcfa3",
+      "name": "Obter m dia em base64",
+      "credentials": {
+        "evolutionApi": {
+          "id": "1wWP3nxdod6YansR",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "chat-api",
+        "operation": "get-media-base64",
+        "instanceName": "Miguel Sanchez WS",
+        "messageId": "={{ $json.body.data.key.id }}"
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        -1376,
+        128
+      ],
+      "id": "813a1ca3-4aca-4c7e-b3bb-0fb3c61d0c40",
+      "name": "Obter m dia em base",
+      "credentials": {
+        "evolutionApi": {
+          "id": "1wWP3nxdod6YansR",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "data.base64",
+        "options": {
+          "mimeType": "image/png"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        -1120,
+        144
+      ],
+      "id": "bb592307-b559-481f-98a7-194280152745",
+      "name": "Convert to File1"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Switch Tipo Mensaje').item.json.body.data.key.remoteJidAlt }}",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        80
+      ],
+      "id": "f69f9eed-4cac-4be5-a0c4-ee611af06cb6",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "4AgjHJ7gLKxiB5Ec",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "Miguel Sanchez WS",
+        "remoteJid": "={{ $('Webhook WhatsApp').item.json.body.data.key.remoteJidAlt }}",
+        "messageText": "={{ $json.output }}",
+        "options_message": {}
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        608,
+        -128
+      ],
+      "id": "713178f2-e1bc-4dcb-b064-2d8c651a213e",
+      "name": "Enviar texto",
+      "credentials": {
+        "evolutionApi": {
+          "id": "1wWP3nxdod6YansR",
+          "name": "Evolution account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Webhook WhatsApp": [
+      {
+        "json": {
+          "headers": {
+            "accept": "application/json, text/plain, */*",
+            "content-type": "application/json",
+            "user-agent": "axios/1.12.2",
+            "content-length": "1406",
+            "accept-encoding": "gzip, compress, deflate, br",
+            "host": "host.docker.internal:5678",
+            "connection": "keep-alive"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "event": "messages.upsert",
+            "instance": "Miguel Sanchez WS",
+            "data": {
+              "key": {
+                "remoteJid": "243314393649267@lid",
+                "remoteJidAlt": "51963446424@s.whatsapp.net",
+                "fromMe": false,
+                "id": "AC76F2B8FAED9689858F9CF3E0B6EA8D",
+                "participant": "",
+                "addressingMode": "lid"
+              },
+              "pushName": "Sara",
+              "status": "DELIVERY_ACK",
+              "message": {
+                "conversation": "H",
+                "messageContextInfo": {
+                  "deviceListMetadata": {
+                    "senderKeyIndexes": [],
+                    "recipientKeyIndexes": [],
+                    "senderKeyHash": {
+                      "0": 238,
+                      "1": 137,
+                      "2": 225,
+                      "3": 98,
+                      "4": 4,
+                      "5": 50,
+                      "6": 209,
+                      "7": 73,
+                      "8": 31,
+                      "9": 186
+                    },
+                    "senderTimestamp": {
+                      "low": 1771712949,
+                      "high": 0,
+                      "unsigned": true
+                    },
+                    "recipientKeyHash": {
+                      "0": 47,
+                      "1": 138,
+                      "2": 134,
+                      "3": 67,
+                      "4": 211,
+                      "5": 214,
+                      "6": 61,
+                      "7": 138,
+                      "8": 0,
+                      "9": 90
+                    },
+                    "recipientTimestamp": {
+                      "low": 1771810525,
+                      "high": 0,
+                      "unsigned": true
+                    }
+                  },
+                  "deviceListMetadataVersion": 2,
+                  "messageSecret": {
+                    "0": 231,
+                    "1": 50,
+                    "2": 162,
+                    "3": 89,
+                    "4": 145,
+                    "5": 194,
+                    "6": 112,
+                    "7": 49,
+                    "8": 158,
+                    "9": 196,
+                    "10": 220,
+                    "11": 188,
+                    "12": 77,
+                    "13": 26,
+                    "14": 167,
+                    "15": 0,
+                    "16": 110,
+                    "17": 247,
+                    "18": 33,
+                    "19": 88,
+                    "20": 163,
+                    "21": 128,
+                    "22": 176,
+                    "23": 225,
+                    "24": 199,
+                    "25": 246,
+                    "26": 118,
+                    "27": 219,
+                    "28": 73,
+                    "29": 124,
+                    "30": 28,
+                    "31": 28
+                  }
+                }
+              },
+              "messageType": "conversation",
+              "messageTimestamp": 1771995937,
+              "instanceId": "740d342d-c327-4520-9de7-231d11014d3e",
+              "source": "android"
+            },
+            "destination": "http://host.docker.internal:5678/webhook/whasap-mensajes",
+            "date_time": "2026-02-25T00:05:37.410Z",
+            "sender": "51974843461@s.whatsapp.net",
+            "server_url": "http://localhost:8080",
+            "apikey": "D672327BDAFC-40F2-97B3-2FD5269F1108"
+          },
+          "webhookUrl": "http://localhost:5678/webhook/whasap-mensajes",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Switch Tipo Mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Tipo Mensaje": {
+      "main": [
+        [
+          {
+            "node": "Set Data Texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Obter m dia em base64",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Obter m dia em base",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Data Texto": {
+      "main": [
+        [
+          {
+            "node": "📦 Armar Data → Agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze an image": {
+      "main": [
+        [
+          {
+            "node": "Set Data Imagen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Data Audio": {
+      "main": [
+        [
+          {
+            "node": "📦 Armar Data → Agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Data Imagen": {
+      "main": [
+        [
+          {
+            "node": "📦 Armar Data → Agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📦 Armar Data → Agente": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "Set Data Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obter m dia em base64": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obter m dia em base": {
+      "main": [
+        [
+          {
+            "node": "Convert to File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File1": {
+      "main": [
+        [
+          {
+            "node": "Analyze an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Enviar texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "3a680114-53d2-45a4-a00d-8c146eff1258",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b6a6c185d94b941835b526727314290490e5f87ac69de8065beffa4fc17c8441"
+  },
+  "id": "IAIqXWtjXy3n50ga",
+  "tags": []
+}
