@@ -1,0 +1,31 @@
+services:
+  portainer:
+    image: ${PORTAINER_IMAGE:-portainer/portainer-ce:latest}
+    container_name: ${COMPOSE_PROJECT_NAME:-infra-admin}-portainer
+    restart: unless-stopped
+    command: -H unix:///var/run/docker.sock
+    ports:
+      - "${PORTAINER_HTTP_PORT:-9000}:9000"
+      - "${PORTAINER_HTTPS_PORT:-9443}:9443"
+    environment:
+      TZ: ${TZ:-UTC}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+
+  dozzle:
+    image: ${DOZZLE_IMAGE:-amir20/dozzle:latest}
+    container_name: ${COMPOSE_PROJECT_NAME:-infra-admin}-dozzle
+    restart: unless-stopped
+    ports:
+      - "${DOZZLE_PORT:-8088}:8080"
+    environment:
+      DOZZLE_NO_ANALYTICS: "true"
+      DOZZLE_LEVEL: info
+      TZ: ${TZ:-UTC}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+volumes:
+  portainer_data:
+

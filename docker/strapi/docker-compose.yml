@@ -1,0 +1,62 @@
+services:
+  strapi-db:
+    image: postgres:${STRAPI_POSTGRES_IMAGE_TAG:-16-alpine}
+    container_name: ${STRAPI_COMPOSE_PROJECT_NAME:-strapi4}-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${STRAPI_DATABASE_NAME:-strapi}
+      POSTGRES_USER: ${STRAPI_DATABASE_USERNAME:-strapi}
+      POSTGRES_PASSWORD: ${STRAPI_DATABASE_PASSWORD:-strapi_pass}
+    ports:
+      - "${STRAPI_DB_PORT:-5433}:5432"
+    volumes:
+      - strapi_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - strapi_net
+
+  strapi:
+    image: ${STRAPI_IMAGE:-vshadbolt/strapi:latest-v4}
+    container_name: ${STRAPI_COMPOSE_PROJECT_NAME:-strapi4}-app
+    restart: unless-stopped
+    depends_on:
+      strapi-db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${STRAPI_NODE_ENV:-development}
+      HOST: ${STRAPI_HOST:-0.0.0.0}
+      PORT: ${STRAPI_INTERNAL_PORT:-1337}
+      STRAPI_TELEMETRY_DISABLED: ${STRAPI_TELEMETRY_DISABLED:-true}
+      APP_KEYS: ${STRAPI_APP_KEYS}
+      API_TOKEN_SALT: ${STRAPI_API_TOKEN_SALT}
+      ADMIN_JWT_SECRET: ${STRAPI_ADMIN_JWT_SECRET}
+      JWT_SECRET: ${STRAPI_JWT_SECRET}
+      TRANSFER_TOKEN_SALT: ${STRAPI_TRANSFER_TOKEN_SALT}
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: strapi-db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${STRAPI_DATABASE_NAME:-strapi}
+      DATABASE_USERNAME: ${STRAPI_DATABASE_USERNAME:-strapi}
+      DATABASE_PASSWORD: ${STRAPI_DATABASE_PASSWORD:-strapi_pass}
+      DATABASE_SSL: ${STRAPI_DATABASE_SSL:-false}
+    ports:
+      - "${STRAPI_PORT:-1337}:${STRAPI_INTERNAL_PORT:-1337}"
+    volumes:
+      - ./app:/srv/app
+      - strapi_node_modules:/srv/app/node_modules
+    networks:
+      - strapi_net
+
+networks:
+  strapi_net:
+    name: ${STRAPI_COMPOSE_PROJECT_NAME:-strapi4}_net
+    driver: bridge
+
+volumes:
+  strapi_db_data:
+  strapi_node_modules:
